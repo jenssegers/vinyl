@@ -1,5 +1,5 @@
-import fs from 'node:fs';
-import fsp from 'node:fs/promises';
+import { type ChildProcess, spawn } from 'node:child_process';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { consola } from 'consola';
 import { config } from './config.ts';
@@ -32,14 +32,14 @@ const log = consola.withTag('touch');
  * while the screen is off the compositor has no output to deliver touches to. Reading doesn't
  * grab the device, so labwc still gets every event. Returns a function that stops watching.
  *
- * Known limitation: a read stream on a character device blocks one of libuv's 4 threadpool
- * threads while it waits for input. The server does little other file I/O, so that's fine here.
+ * `cat` does the reading, not `fs`: a read that waits for a touch blocks a Node thread, and Node
+ * can't exit until that thread returns, so a restart would hang until systemd kills the server.
  */
 export function watchTouches(onTouch: () => void): () => void {
   // Off the Pi there is no panel to touch.
   if (config.fakeScreen) return () => {};
 
-  let stream: fs.ReadStream | null = null;
+  let reader: ChildProcess | null = null;
   let retryTimer: NodeJS.Timeout | undefined;
   let isStopped = false;
   let isMissing = false;
@@ -64,10 +64,9 @@ export function watchTouches(onTouch: () => void): () => void {
 
     // A read can end mid-event, so keep the remainder for the next chunk.
     let pending = Buffer.alloc(0);
-    stream = fs.createReadStream(device);
-    stream.on('data', (chunk) => {
-      if (typeof chunk === 'string') return;
-
+    const cat = spawn('cat', [device], { stdio: ['ignore', 'pipe', 'inherit'] });
+    reader = cat;
+    cat.stdout.on('data', (chunk: Buffer) => {
       pending = Buffer.concat([pending, chunk]);
       for (; pending.length >= EVENT_BYTES; pending = pending.subarray(EVENT_BYTES)) {
         const isTouchDown =
@@ -77,26 +76,29 @@ export function watchTouches(onTouch: () => void): () => void {
         if (isTouchDown) onTouch();
       }
     });
-    stream.on('error', (error) => log.warn(error, 'touch input lost'));
-    stream.on('close', retryLater);
+    cat.on('error', (error) => log.warn(error, 'reading touch input failed'));
+    cat.on('close', () => {
+      if (!isStopped) log.warn('touch input lost');
+      retryLater();
+    });
   };
 
   void open();
   return () => {
     isStopped = true;
     clearTimeout(retryTimer);
-    stream?.destroy();
+    reader?.kill();
   };
 }
 
 async function findPanel(): Promise<string | null> {
-  for (const entry of await fsp.readdir(INPUT_CLASS_DIR)) {
+  for (const entry of await fs.readdir(INPUT_CLASS_DIR)) {
     if (!entry.startsWith('event')) continue;
 
     const id = path.join(INPUT_CLASS_DIR, entry, 'device/id');
     const [vendor, product] = await Promise.all([
-      fsp.readFile(path.join(id, 'vendor'), 'utf8').catch(() => ''),
-      fsp.readFile(path.join(id, 'product'), 'utf8').catch(() => ''),
+      fs.readFile(path.join(id, 'vendor'), 'utf8').catch(() => ''),
+      fs.readFile(path.join(id, 'product'), 'utf8').catch(() => ''),
     ]);
     if (vendor.trim() === PANEL_VENDOR_ID && product.trim() === PANEL_PRODUCT_ID) {
       return path.join('/dev/input', entry);
