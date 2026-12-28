@@ -31,10 +31,7 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
 
   start(): void {
     this.isRunning = true;
-    void this.poll().then(() => {
-      // The screen may still be on from before vinyl started.
-      if (this.display.kind === 'off') setScreen('off');
-    });
+    void this.poll();
   }
 
   stop(): void {
@@ -45,6 +42,15 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
 
   getState(): Display {
     return this.display;
+  }
+
+  /**
+   * The screen may still be on from before vinyl started, so blank it once the page is up. Not
+   * sooner: Chromium loses fullscreen for good, and shows its address bar, when the output goes
+   * off while it starts (reproduced on Chromium 156 with labwc 0.9.8, 0.7s after launch).
+   */
+  pageConnected(): void {
+    if (this.display.kind === 'off') setScreen('off');
   }
 
   /** A touch on the dark screen shows the clock for a while; another touch keeps it up longer. */

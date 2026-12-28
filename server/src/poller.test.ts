@@ -57,7 +57,6 @@ describe('Poller', () => {
       display: { kind: 'playing', track },
       screen: 'on',
     },
-    { name: 'nothing active', responses: [null], display: { kind: 'off' }, screen: 'off' },
     {
       name: 'a pause while playing',
       responses: [playing, paused],
@@ -65,14 +64,8 @@ describe('Poller', () => {
       screen: 'on',
     },
     {
-      name: 'a paused track while off, which does not wake the screen',
-      responses: [null, paused],
-      display: { kind: 'off' },
-      screen: 'off',
-    },
-    {
-      name: 'a device that is not allowed',
-      responses: [{ ...playing, device: phone }],
+      name: 'nothing for a device that is not allowed',
+      responses: [playing, { ...playing, device: phone }],
       display: { kind: 'off' },
       screen: 'off',
     },
@@ -87,6 +80,26 @@ describe('Poller', () => {
 
     expect(poller.getState()).toEqual(display);
     expect(setScreen).toHaveBeenLastCalledWith(screen);
+  });
+
+  it.each<{ name: string; response: Playback | null }>([
+    { name: 'nothing active', response: null },
+    { name: 'a paused track', response: paused },
+    { name: 'a device that is not allowed', response: { ...playing, device: phone } },
+  ])('leaves the screen alone until the page connects, with $name', async ({ response }) => {
+    await pollEach([response, response]);
+    expect(poller.getState()).toEqual({ kind: 'off' });
+    expect(setScreen).not.toHaveBeenCalled();
+
+    poller.pageConnected();
+    expect(setScreen).toHaveBeenLastCalledWith('off');
+  });
+
+  it('keeps the screen on when the page connects while a track plays', async () => {
+    await pollEach([playing]);
+
+    poller.pageConnected();
+    expect(setScreen).toHaveBeenLastCalledWith('on');
   });
 
   it.each<{ name: string; response: Playback | null }>([

@@ -36,6 +36,7 @@ export async function eventsRoute(app: FastifyInstance): Promise<void> {
 
     // Send the current state right away, so the client renders without waiting for a change.
     send(poller.getState());
+    poller.pageConnected();
     poller.on('change', send);
     reply.sse.onClose(() => poller.off('change', send));
   });
