@@ -11,9 +11,13 @@ const CAP_PERCENT = 13;
 
 const HAND_KEYS = ['a', 'b'] as const;
 
-/** ClockClock-style clock: a grid of analog clocks whose hands flow between showing the time. */
+/**
+ * ClockClock-style clock: a grid of analog clocks whose hands perform between
+ * showing the time. A press switches to the next choreography.
+ */
 export function Clock() {
   const handElements = useRef<HTMLDivElement[]>([]);
+  const motionRef = useRef<ClockMotion>(null);
 
   useEffect(() => {
     const clocks = CLOCKS.map((position, i): ClockHands => {
@@ -21,9 +25,10 @@ export function Clock() {
         const created = {
           element: handElements.current[index],
           angle: REST[index % 2],
-          offset: 0,
-          offsetStart: 0,
+          start: REST[index % 2],
           target: REST[index % 2],
+          startVelocity: 0,
+          velocity: 0,
         };
         render(created);
         return created;
@@ -32,12 +37,19 @@ export function Clock() {
     });
 
     const motion = new ClockMotion(clocks);
+    motionRef.current = motion;
     motion.start();
     return () => motion.stop();
   }, []);
 
   return (
-    <div className="relative size-[100vmin] rounded-full bg-black">
+    <div
+      className="relative size-[100vmin] rounded-full bg-black"
+      onPointerDown={(event) => {
+        // Only the first finger counts, so a two-finger touch doesn't skip a choreography.
+        if (event.isPrimary) motionRef.current?.nextChoreography();
+      }}
+    >
       {CLOCKS.map((clock, clockIndex) => (
         <div
           key={`${clock.column}-${clock.row}`}
