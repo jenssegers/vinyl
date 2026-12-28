@@ -36,5 +36,10 @@ export function saveTokens(tokens: Tokens): void {
     expires_at: tokens.expiresAt,
   };
   fs.mkdirSync(path.dirname(config.tokensPath), { recursive: true, mode: 0o700 });
-  fs.writeFileSync(config.tokensPath, JSON.stringify(file, null, 2), { mode: 0o600 });
+
+  // Tokens refresh every hour, and the Pi can lose power at any moment. Write a new file, flush it
+  // to disk and swap it in, so the tokens are never left half written.
+  const temporaryPath = `${config.tokensPath}.tmp`;
+  fs.writeFileSync(temporaryPath, JSON.stringify(file, null, 2), { mode: 0o600, flush: true });
+  fs.renameSync(temporaryPath, config.tokensPath);
 }
