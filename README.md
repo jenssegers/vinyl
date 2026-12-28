@@ -91,6 +91,12 @@ After reboot, labwc launches on tty1, the Fastify server starts via systemd, and
 
 Pulls, then runs `pi/deploy.sh`. The kiosk page reloads by itself once the restarted server is back.
 
+Debian's security updates install by themselves. Update the kernel, Chromium, labwc and Node by hand every few months, and check the screen after the reboot:
+
+```sh
+sudo apt update && sudo apt full-upgrade && sudo reboot
+```
+
 ### Logs
 
 ```sh

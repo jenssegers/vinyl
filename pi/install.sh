@@ -15,7 +15,18 @@ sudo apt-get install --no-install-recommends -y \
   chromium \
   swayidle wtype \
   fonts-dejavu-core libgl1-mesa-dri xdg-user-dirs \
-  curl ca-certificates gnupg git
+  curl ca-certificates gnupg git \
+  unattended-upgrades
+
+# Install Debian's security updates daily. The package's defaults leave out the Raspberry Pi and
+# NodeSource repositories (kernel, Chromium, labwc, Node), whose updates can break the kiosk:
+# run `apt full-upgrade` by hand for those and check the screen after. It never reboots by itself.
+# https://wiki.debian.org/UnattendedUpgrades
+sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF
 
 # Node 24 from NodeSource, not apt.
 # The server runs its TypeScript through Node's type stripping, which needs Node 22.18+, and
