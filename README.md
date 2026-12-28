@@ -31,7 +31,7 @@ pnpm setup:spotify      # one-time: opens browser to authorize Spotify
 pnpm start
 ```
 
-The server listens on port 3000. In production on the Pi, Chromium kiosk opens `http://127.0.0.1:3000`.
+The server listens on port 3000, on `127.0.0.1` only: playback control has no login, so other machines can't reach it. To view the page from a laptop, run `ssh -L 3000:127.0.0.1:3000 pi@<host>`. In production on the Pi, Chromium kiosk opens `http://127.0.0.1:3000`.
 
 ## Development
 

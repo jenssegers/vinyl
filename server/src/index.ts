@@ -33,7 +33,8 @@ await app.register(eventsRoute);
 await app.register(playbackRoute);
 if (config.serveClient) await app.register(staticRoute);
 
-await app.listen({ port: config.port, host: '0.0.0.0' });
+// Only the kiosk on this machine may connect: the playback route has no authentication.
+await app.listen({ port: config.port, host: '127.0.0.1' });
 log.info(`server listening on :${config.port}`);
 
 if (loadTokens()) {
