@@ -9,6 +9,7 @@
     "dev:server": "node --env-file-if-exists=.env --watch server/src/index.ts",
     "build": "vite --config client/vite.config.ts build",
     "start": "node --env-file-if-exists=.env server/src/index.ts",
+    "deploy": "pi/deploy-from-laptop.sh",
     "setup:spotify": "node --env-file-if-exists=.env server/src/spotify/setup.ts",
     "lint": "biome check .",
     "format": "biome format --write .",

@@ -85,11 +85,15 @@ After reboot, labwc launches on tty1, the Fastify server starts via systemd, and
 
 ### Update
 
+After pushing to master, run this on your laptop:
+
 ```sh
-./pi/update.sh
+pnpm run deploy         # `pnpm deploy` is a different, built-in command
 ```
 
-Pulls, then runs `pi/deploy.sh`, which fails if the server doesn't come back. The kiosk page reloads by itself once it does. Changes to `pi/autostart` and `pi/rc.xml` apply after a reboot.
+It waits for the checks on GitHub, then runs `pi/update.sh` on the Pi over SSH. It needs the [GitHub CLI](https://cli.github.com) and your SSH key on the Pi. You can also run `./pi/update.sh` on the Pi itself, which skips the checks.
+
+`pi/update.sh` pulls, then runs `pi/deploy.sh`, which fails if the server doesn't come back. The kiosk page reloads by itself once it does. Changes to `pi/autostart` and `pi/rc.xml` apply after a reboot.
 
 Debian's security updates install by themselves. Update the kernel, Chromium, labwc and Node by hand every few months, and check the screen after the reboot:
 
