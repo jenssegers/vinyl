@@ -54,7 +54,7 @@ const server = http.createServer(async (request, response) => {
     .end('<h1>✓ Connected</h1><p>You can close this tab.</p>');
 
   spin.stop('Spotify connected.');
-  outro('Run pnpm start to begin.');
+  outro('A running server picks this up within a minute.');
   server.close(() => process.exit(0));
 });
 

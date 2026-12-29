@@ -5,7 +5,6 @@ import { config } from './config.ts';
 import { eventsRoute } from './events-route.ts';
 import { playbackRoute } from './playback-route.ts';
 import { poller } from './poller.ts';
-import { loadTokens } from './spotify/tokens.ts';
 import { staticRoute } from './static-route.ts';
 import { watchTouches } from './touch.ts';
 
@@ -37,12 +36,8 @@ if (config.serveClient) await app.register(staticRoute);
 await app.listen({ port: config.port, host: '127.0.0.1' });
 log.info(`server listening on :${config.port}`);
 
-if (loadTokens()) {
-  poller.start();
-  log.info('spotify poller started');
-} else {
-  log.warn('no spotify tokens found, run pnpm setup:spotify to connect');
-}
+// Without Spotify tokens the display says so, until `pnpm setup:spotify` saves them.
+poller.start();
 
 const shutdown = async () => {
   poller.stop();

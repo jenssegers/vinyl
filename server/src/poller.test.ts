@@ -170,6 +170,10 @@ describe('Poller', () => {
 
   it.each([
     {
+      error: new SpotifyError('not-connected', 'no spotify tokens, run pnpm setup:spotify'),
+      message: 'Spotify not connected',
+    },
+    {
       error: new SpotifyError('authorization-failed', 'token request failed: 400'),
       message: 'Spotify login expired',
     },
