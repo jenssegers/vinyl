@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { consola } from 'consola';
 import { config } from './config.ts';
@@ -18,12 +19,20 @@ const OUTPUT_TRANSFORM = '180';
 /** labwc's usual socket, for when no socket can be found yet. */
 const DEFAULT_WAYLAND_DISPLAY = 'wayland-1';
 
+/** `wlr-randr` answers in well under a second, so by now it hangs. */
+const SWITCH_TIMEOUT_MS = 5000;
+
+/** Try again this long after a failed switch, e.g. while the compositor is still starting. */
+const RETRY_MS = 2000;
+
 export type ScreenState = 'on' | 'off';
 
 const exec = promisify(execFile);
 const log = consola.withTag('screen');
 
-let lastState: ScreenState | null = null;
+let wantedState: ScreenState | null = null;
+let actualState: ScreenState | null = null;
+let isSwitching = false;
 
 // Detect at call time so a compositor that starts after vinyl is still found.
 // Verify the env-provided value first: systemd may have a stale hardcoded name.
@@ -42,28 +51,48 @@ function resolveWaylandDisplay(): string {
   return DEFAULT_WAYLAND_DISPLAY;
 }
 
+/** Switches the panel on or off, retrying until it's in the last state asked for. */
 export function setScreen(state: ScreenState): void {
-  if (state === lastState) return;
-
   // Off the Pi there is no panel to switch.
-  if (config.fakeScreen) {
-    lastState = state;
-    return;
+  if (config.fakeScreen) return;
+
+  wantedState = state;
+  // A running switch picks up the new state when it's done.
+  if (!isSwitching) void switchToWanted();
+}
+
+/** One switch at a time, so a quick off and on can't overtake each other. */
+async function switchToWanted(): Promise<void> {
+  isSwitching = true;
+  let isFailing = false;
+
+  while (wantedState && wantedState !== actualState) {
+    const state = wantedState;
+    try {
+      await runWlrRandr(state);
+      actualState = state;
+      isFailing = false;
+      log.success(state);
+    } catch (error) {
+      // Only log the first failure in a row: it retries every few seconds.
+      if (!isFailing) log.error(error, `turning ${state} failed, retrying`);
+      isFailing = true;
+
+      // The panel may be in either state now, so don't skip the next switch.
+      actualState = null;
+      await sleep(RETRY_MS);
+    }
   }
 
-  const waylandDisplay = resolveWaylandDisplay();
-  log.info(`turning ${state} (${waylandDisplay})`);
+  isSwitching = false;
+}
 
+async function runWlrRandr(state: ScreenState): Promise<void> {
   const env = {
     ...process.env,
-    WAYLAND_DISPLAY: waylandDisplay,
+    WAYLAND_DISPLAY: resolveWaylandDisplay(),
     XDG_RUNTIME_DIR: config.xdgRuntimeDir,
   };
   const args = state === 'on' ? ['--on', '--transform', OUTPUT_TRANSFORM] : ['--off'];
-  exec('wlr-randr', ['--output', OUTPUT_NAME, ...args], { env })
-    .then(() => {
-      lastState = state;
-      log.success(`${state} ok`);
-    })
-    .catch((error: unknown) => log.error(error, `screen ${state} failed`));
+  await exec('wlr-randr', ['--output', OUTPUT_NAME, ...args], { env, timeout: SWITCH_TIMEOUT_MS });
 }
