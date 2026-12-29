@@ -74,12 +74,7 @@ sudo raspi-config nonint do_boot_behaviour B2
 LAUNCH_LINE='if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then exec labwc; fi'
 grep -qxF "$LAUNCH_LINE" ~/.bash_profile 2>/dev/null || echo "$LAUNCH_LINE" >> ~/.bash_profile
 
-# Kiosk autostart and keybinds.
-mkdir -p ~/.config/labwc
-install -m 0644 pi/autostart ~/.config/labwc/autostart
-install -m 0644 pi/rc.xml ~/.config/labwc/rc.xml
-
-# Build and start the server. Until Spotify is connected it serves the page and waits.
+# Build and start the server. Until Spotify is connected, the display says so.
 bash pi/deploy.sh
 
 cat <<'MSG'

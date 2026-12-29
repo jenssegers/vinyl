@@ -17,6 +17,10 @@ fi
 pnpm install --frozen-lockfile
 pnpm build
 
+# Kiosk autostart, keybinds and touch calibration. Changes apply on the next reboot.
+install -D -m 0644 pi/autostart ~/.config/labwc/autostart
+install -D -m 0644 pi/rc.xml ~/.config/labwc/rc.xml
+
 # Reinstall the unit every time, so changes to it apply on the next update.
 # The open kiosk page reloads by itself once the restarted server is back.
 sudo install -m 0644 pi/vinyl.service /etc/systemd/system/vinyl.service
