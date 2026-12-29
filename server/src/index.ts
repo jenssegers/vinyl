@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import { startBrightnessSchedule } from './brightness.ts';
 import { config } from './config.ts';
 import { eventsRoute } from './events-route.ts';
+import { kioskWatchdog } from './kiosk.ts';
 import { playbackRoute } from './playback-route.ts';
 import { poller } from './poller.ts';
 import { staticRoute } from './static-route.ts';
@@ -38,6 +39,7 @@ log.info(`server listening on :${config.port}`);
 
 // Without Spotify tokens the display says so, until `pnpm setup:spotify` saves them.
 poller.start();
+kioskWatchdog.start();
 
 const shutdown = async () => {
   poller.stop();

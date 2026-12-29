@@ -11,7 +11,7 @@ Vinyl is a Spotify "now playing" display that runs as a kiosk on a Raspberry Pi.
   - Must set `WAYLAND_DISPLAY=wayland-1` and `XDG_RUNTIME_DIR=/run/user/1000` when invoking from systemd (outside the desktop session)
   - On non-Linux or with `VINYL_FAKE_SCREEN=1`, `screen.ts` logs instead of shelling out
 - **Backlight**: no DDC/CI. The panel takes a USB HID report (USB `0712:000a`, the touch cable) that the server writes to its `/dev/hidrawN`. Waveshare's own script detaches the kernel driver instead, which would cut off touch. A udev rule from `install.sh` lets the `pi` user write it without root. Dimmed after sunset, from `VINYL_LATITUDE`/`VINYL_LONGITUDE`.
-- **Kiosk**: Chromium opens `http://127.0.0.1:3000` full-screen via labwc autostart
+- **Kiosk**: Chromium opens `http://127.0.0.1:3000` full-screen via labwc autostart. The server restarts it when no page has been connected to `/events` for 2 minutes, because Chromium keeps running after its page crashes
 
 ## Architecture
 

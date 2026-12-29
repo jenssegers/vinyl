@@ -2,6 +2,7 @@ import { fastifySSE } from '@fastify/sse';
 import { consola } from 'consola';
 import type { FastifyInstance } from 'fastify';
 import type { Display } from '../../shared/display.ts';
+import { kioskWatchdog } from './kiosk.ts';
 import { poller } from './poller.ts';
 
 const log = consola.withTag('sse');
@@ -38,6 +39,11 @@ export async function eventsRoute(app: FastifyInstance): Promise<void> {
     send(poller.getState());
     poller.pageConnected();
     poller.on('change', send);
-    reply.sse.onClose(() => poller.off('change', send));
+
+    kioskWatchdog.pageOpened();
+    reply.sse.onClose(() => {
+      poller.off('change', send);
+      kioskWatchdog.pageClosed();
+    });
   });
 }
