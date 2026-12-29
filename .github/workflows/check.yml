@@ -1,0 +1,27 @@
+name: Check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Takes the pnpm version from package.json: https://github.com/pnpm/setup
+      - uses: pnpm/setup@v3
+        with:
+          # The major version that pi/install.sh puts on the Pi.
+          runtime: node@24
+          require-lockfile: true
+          cache: true
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
