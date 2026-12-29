@@ -27,3 +27,11 @@ sudo install -m 0644 pi/vinyl.service /etc/systemd/system/vinyl.service
 sudo systemctl daemon-reload
 sudo systemctl enable vinyl.service
 sudo systemctl restart vinyl.service
+
+# systemd reports success as soon as the process starts, so wait for the page itself.
+if ! curl -fsS --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:3000; then
+  journalctl -u vinyl.service -n 20 --no-pager
+  echo "Deploy failed: the server doesn't respond."
+  exit 1
+fi
+echo "Deployed $(git log -1 --format='%h %s')"
