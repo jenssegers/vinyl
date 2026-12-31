@@ -98,7 +98,8 @@ async function requestTokens(
   if (!response.ok) {
     const body = await response.text();
     throw new SpotifyError(
-      'authorization-failed',
+      // On a server error the login may still be fine.
+      response.status >= 500 ? 'service-error' : 'authorization-failed',
       `token request failed: ${response.status} ${body}`,
     );
   }
