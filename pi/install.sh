@@ -28,6 +28,14 @@ APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
 
+# Keep apt's package cache in memory. On disk it is two 69 MB files, rewritten after each daily
+# update: about 140 of the 150 MB a day that the Pi wrote to its SD card (measured Dec 2026). Each
+# apt command takes a few seconds longer instead. See Dir::Cache in `man apt.conf`.
+sudo tee /etc/apt/apt.conf.d/90no-disk-cache >/dev/null <<'EOF'
+Dir::Cache::pkgcache "";
+Dir::Cache::srcpkgcache "";
+EOF
+
 # Node 24 from NodeSource, not apt.
 # The server runs its TypeScript through Node's type stripping, which needs Node 22.18+, and
 # Trixie ships nodejs 20.19 (EOL Apr 30 2026). Node 24 is supported until Apr 2028.
