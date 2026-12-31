@@ -38,28 +38,6 @@ if ! node --version 2>/dev/null | grep -q '^v24\.'; then
   sudo apt-get install -y nodejs
 fi
 
-# HDMI timings for the Waveshare 7" 1080x1080 round display: hdmi_mode=87 + hdmi_timings define
-# the custom 1080x1080@60Hz signal.
-# Known limitation: the Raspberry Pi docs list these as legacy options that Bookworm and later
-# ignore (https://www.raspberrypi.com/documentation/computers/legacy_config_txt.html), so the
-# panel likely runs on its EDID. Untested without them; under KMS the supported way to force the
-# mode is `video=HDMI-A-1:1080x1080M@60` in cmdline.txt.
-CONFIG=/boot/firmware/config.txt
-if ! grep -q 'hdmi_mode=87' "$CONFIG"; then
-  sudo tee -a "$CONFIG" >/dev/null <<'EOF'
-
-# Waveshare 7" 1080x1080 round HDMI display
-hdmi_force_hotplug=1
-hdmi_group=2
-hdmi_mode=87
-hdmi_pixel_freq_limit=200000000
-hdmi_timings=1080 0 80 20 80 1080 0 10 10 14 0 0 0 60 0 84210000 0
-EOF
-  echo "HDMI timings added to $CONFIG"
-else
-  echo "HDMI timings already present in $CONFIG, skipping"
-fi
-
 # Let the server set the panel's backlight over USB HID without root: the pi user is in plugdev.
 sudo tee /etc/udev/rules.d/99-vinyl-backlight.rules >/dev/null <<'EOF'
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0712", ATTRS{idProduct}=="000a", MODE="0660", GROUP="plugdev"
