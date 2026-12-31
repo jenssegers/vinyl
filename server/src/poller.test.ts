@@ -187,17 +187,48 @@ describe('Poller', () => {
     },
     { error: new TypeError('fetch failed'), message: 'Network error' },
   ])('shows "$message" after three failures in a row, backing off', async ({ error, message }) => {
-    vi.mocked(getPlayback).mockRejectedValue(error);
+    vi.mocked(getPlayback).mockResolvedValueOnce(playing).mockRejectedValue(error);
     poller.start();
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
 
     // Backs off 4s, then 8s, before the third attempt.
     await vi.advanceTimersByTimeAsync(4000);
-    expect(getPlayback).toHaveBeenCalledTimes(2);
-    expect(poller.getState()).toEqual({ kind: 'off' });
+    expect(getPlayback).toHaveBeenCalledTimes(3);
+    expect(poller.getState()).toEqual({ kind: 'playing', track });
 
     await vi.advanceTimersByTimeAsync(8000);
-    expect(getPlayback).toHaveBeenCalledTimes(3);
+    expect(getPlayback).toHaveBeenCalledTimes(4);
     expect(poller.getState()).toEqual({ kind: 'error', message });
+    expect(setScreen).toHaveBeenLastCalledWith('on');
+  });
+
+  it.each([
+    { name: 'a timeout', error: new DOMException('The operation timed out.', 'TimeoutError') },
+    { name: 'a network failure', error: new TypeError('fetch failed') },
+    { name: 'a Spotify outage', error: new SpotifyError('service-error', 'API error: 503') },
+    { name: 'a rate limit', error: new SpotifyError('rate-limited', 'API error: 429') },
+  ])('keeps a dark screen dark through $name, and still shows the clock', async ({ error }) => {
+    vi.mocked(getPlayback).mockRejectedValue(error);
+    poller.start();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(poller.getState()).toEqual({ kind: 'off' });
+    expect(setScreen).not.toHaveBeenCalled();
+
+    poller.wake();
+    await vi.advanceTimersByTimeAsync(CLOCK_MS - POLL_INTERVAL_MS);
+    expect(poller.getState()).toEqual({ kind: 'clock' });
+
+    // Polls are up to a minute apart by now, so the clock can go off that much late.
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS + 60_000);
+    expect(poller.getState()).toEqual({ kind: 'off' });
+  });
+
+  it('lights up a dark screen when Spotify needs connecting', async () => {
+    vi.mocked(getPlayback).mockRejectedValue(new SpotifyError('not-connected', 'no tokens'));
+    poller.start();
+    await vi.advanceTimersByTimeAsync(12_000);
+
+    expect(poller.getState()).toEqual({ kind: 'error', message: 'Spotify not connected' });
     expect(setScreen).toHaveBeenLastCalledWith('on');
   });
 

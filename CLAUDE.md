@@ -44,7 +44,7 @@ Five states that mirror the Spotify response directly:
 - Idle (Spotify 204, non-allowed device, or pause timeout) is one of two states, re-checked on each poll:
   - `off`: screen blanked via wlr-randr
   - `clock`: screen on, ClockClock-style clock. A touch while idle shows it for 5 min from the last touch. Each time it comes on, and on each press, it switches to the next choreography
-- `error`: screen on, empty Beogram-style platter with the error message (3+ consecutive Spotify failures). Polling backs off exponentially up to 60s while in this state.
+- `error`: screen on, empty Beogram-style platter with the error message (3+ consecutive Spotify failures). While idle, an outage (timeout, network, Spotify 5xx or rate limit) keeps the screen dark instead, so only failures that need someone light it up. Polling backs off exponentially up to 60s while Spotify fails.
 
 ## Spotify auth
 

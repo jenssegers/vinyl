@@ -61,10 +61,15 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
 
   /** A touch on the dark screen shows the clock for a while; another touch keeps it up longer. */
   wake(): void {
-    if (this.display.kind !== 'off' && this.display.kind !== 'clock') return;
+    if (!this.isIdle) return;
 
     this.clockUntil = Date.now() + CLOCK_TO_OFF_MS;
     this.showClock();
+  }
+
+  /** No record or error on screen: it's dark, or shows the clock. */
+  private get isIdle(): boolean {
+    return this.display.kind === 'off' || this.display.kind === 'clock';
   }
 
   refreshSoon(): void {
@@ -123,7 +128,10 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
     log.warn(
       `spotify polling failed ${this.consecutiveFailures}x, retrying in ${Math.round(backoffMs / 1000)}s`,
     );
-    this.showError(describeFailure(error));
+    // An outage passes by itself, so it doesn't light up a dark screen, e.g. at night. A clock
+    // still times out as usual.
+    if (this.isIdle && isOutage(error)) this.showIdle();
+    else this.showError(describeFailure(error));
     return backoffMs;
   }
 
@@ -145,7 +153,7 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
   private showPaused(track: Track): void {
     // A paused track that sits in Spotify's player while the display is idle doesn't bring the
     // record back. It still counts as idle, so a clock times out as usual.
-    if (this.display.kind === 'off' || this.display.kind === 'clock') {
+    if (this.isIdle) {
       this.showIdle();
       return;
     }
@@ -211,6 +219,20 @@ function isAllowedDevice(device: Device | null): boolean {
   return config.allowedDevices.some((allowed) => name.includes(allowed) || id?.includes(allowed));
 }
 
+/** Spotify or the network is down. Any other failure needs someone to look at it. */
+function isOutage(error: unknown): boolean {
+  if (error instanceof SpotifyError) {
+    return error.reason === 'service-error' || error.reason === 'rate-limited';
+  }
+
+  return isTimeout(error) || error instanceof TypeError;
+}
+
+/** `AbortSignal.timeout` rejects with a TimeoutError. */
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'TimeoutError';
+}
+
 /** The message on the error platter: short enough to fit the arc. */
 function describeFailure(error: unknown): string {
   if (error instanceof SpotifyError) {
@@ -231,9 +253,8 @@ function describeFailure(error: unknown): string {
     }
   }
 
-  // `AbortSignal.timeout` rejects with a TimeoutError, and fetch rejects with a TypeError when
-  // the network fails: https://developer.mozilla.org/docs/Web/API/Window/fetch#exceptions
-  if (error instanceof DOMException && error.name === 'TimeoutError') return 'Connection timeout';
+  if (isTimeout(error)) return 'Connection timeout';
+  // https://developer.mozilla.org/docs/Web/API/Window/fetch#exceptions
   if (error instanceof TypeError) return 'Network error';
   return 'Spotify unreachable';
 }
