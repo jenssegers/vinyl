@@ -22,6 +22,9 @@ const EXPIRY_MARGIN_MS = 60_000;
 
 export const SPOTIFY_TIMEOUT_MS = 5000;
 
+/** Where `pnpm setup:spotify` listens. Must match the redirect URI in the Spotify app dashboard. */
+export const REDIRECT_URI = 'http://127.0.0.1:3001/auth/callback';
+
 const tokenResponseSchema = z.object({
   access_token: z.string(),
   expires_in: z.number(),
@@ -41,7 +44,7 @@ export function createAuthorization(): Authorization {
   const url = `${AUTHORIZE_URL}?${new URLSearchParams({
     client_id: config.spotifyClientId,
     response_type: 'code',
-    redirect_uri: config.redirectUri,
+    redirect_uri: REDIRECT_URI,
     code_challenge_method: 'S256',
     code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
     scope: SCOPES.join(' '),
@@ -54,7 +57,7 @@ export async function exchangeAuthorizationCode(code: string, verifier: string):
   const response = await requestTokens({
     grant_type: 'authorization_code',
     code,
-    redirect_uri: config.redirectUri,
+    redirect_uri: REDIRECT_URI,
     code_verifier: verifier,
   });
   if (!response.refresh_token) {

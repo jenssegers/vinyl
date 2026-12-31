@@ -9,6 +9,9 @@ import { poller } from './poller.ts';
 import { staticRoute } from './static-route.ts';
 import { watchTouches } from './touch.ts';
 
+/** The kiosk (`pi/launch-browser.sh`), the deploy check and Vite's proxy expect this port. */
+const PORT = 3000;
+
 process.on('uncaughtException', (error) => {
   consola.error(error, 'uncaught exception');
   process.exit(1);
@@ -34,8 +37,8 @@ await app.register(playbackRoute);
 if (config.serveClient) await app.register(staticRoute);
 
 // Only the kiosk on this machine may connect: the playback route has no authentication.
-await app.listen({ port: config.port, host: '127.0.0.1' });
-log.info(`server listening on :${config.port}`);
+await app.listen({ port: PORT, host: '127.0.0.1' });
+log.info(`server listening on :${PORT}`);
 
 // Without Spotify tokens the display says so, until `pnpm setup:spotify` saves them.
 poller.start();

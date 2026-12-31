@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { consola } from 'consola';
@@ -35,15 +34,11 @@ let actualState: ScreenState | null = null;
 let isSwitching = false;
 
 // Detect at call time so a compositor that starts after vinyl is still found.
-// Verify the env-provided value first: systemd may have a stale hardcoded name.
 function resolveWaylandDisplay(): string {
-  const { waylandDisplay, xdgRuntimeDir } = config;
-  if (waylandDisplay && fs.existsSync(path.join(xdgRuntimeDir, waylandDisplay))) {
-    return waylandDisplay;
-  }
-
   try {
-    const socket = fs.readdirSync(xdgRuntimeDir).find((entry) => /^wayland-\d+$/.test(entry));
+    const socket = fs
+      .readdirSync(config.xdgRuntimeDir)
+      .find((entry) => /^wayland-\d+$/.test(entry));
     if (socket) return socket;
   } catch {
     // Runtime dir not readable: fall back to the default.

@@ -5,17 +5,16 @@
 import http from 'node:http';
 import { intro, log, outro, spinner } from '@clack/prompts';
 import open from 'open';
-import { config } from '../config.ts';
-import { createAuthorization, exchangeAuthorizationCode } from './auth.ts';
-import { loadTokens } from './tokens.ts';
+import { createAuthorization, exchangeAuthorizationCode, REDIRECT_URI } from './auth.ts';
+import { loadTokens, TOKENS_PATH } from './tokens.ts';
 
-const CALLBACK_PATH = new URL(config.redirectUri).pathname;
+const callback = new URL(REDIRECT_URI);
 
 intro('Vinyl: Spotify setup');
 
 // Already connected: refreshing keeps the tokens valid, so there is nothing to do.
 if (loadTokens()) {
-  outro(`Already connected. Delete ${config.tokensPath} to connect again.`);
+  outro(`Already connected. Delete ${TOKENS_PATH} to connect again.`);
   process.exit(0);
 }
 
@@ -23,8 +22,8 @@ const authorization = createAuthorization();
 const spin = spinner();
 
 const server = http.createServer(async (request, response) => {
-  const url = new URL(request.url ?? '/', config.redirectUri);
-  if (url.pathname !== CALLBACK_PATH) {
+  const url = new URL(request.url ?? '/', REDIRECT_URI);
+  if (url.pathname !== callback.pathname) {
     response.writeHead(404).end();
     return;
   }
@@ -58,8 +57,8 @@ const server = http.createServer(async (request, response) => {
   server.close(() => process.exit(0));
 });
 
-server.listen(config.setupPort, '127.0.0.1', async () => {
-  log.info(`Redirect URI registered in your Spotify app: ${config.redirectUri}`);
+server.listen(Number(callback.port), callback.hostname, async () => {
+  log.info(`Redirect URI registered in your Spotify app: ${REDIRECT_URI}`);
   log.info(`Open this URL in a browser to authorize:\n${authorization.url}`);
   // On the Pi over SSH there is no browser to open; the URL above covers that case.
   await open(authorization.url).catch(() => {});

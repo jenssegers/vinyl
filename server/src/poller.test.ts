@@ -24,7 +24,7 @@ const phone = { id: 'device-2', name: 'Phone', type: 'Smartphone' };
 const playing: Playback = { isPlaying: true, track, device: kitchen };
 const paused: Playback = { isPlaying: false, track, device: kitchen };
 
-// A touch shows the clock for the default 5 minutes.
+// A touch shows the clock for 5 minutes.
 const CLOCK_MS = 5 * 60_000;
 
 let poller: Poller;

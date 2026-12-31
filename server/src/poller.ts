@@ -15,6 +15,12 @@ const POLL_AFTER_COMMAND_MS = 400;
 /** Show the error on screen after this many failures in a row. */
 const ERROR_THRESHOLD = 3;
 
+/** How long the record stays on screen after Spotify pauses. */
+const PAUSE_TO_OFF_MS = 10_000; // 10 seconds
+
+/** How long the clock stays up after the last touch. */
+const CLOCK_TO_OFF_MS = 5 * 60_000; // 5 minutes
+
 const log = consola.withTag('poller');
 
 /** Polls Spotify and turns what it reports into the `Display`, switching the screen to match. */
@@ -57,7 +63,7 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
   wake(): void {
     if (this.display.kind !== 'off' && this.display.kind !== 'clock') return;
 
-    this.clockUntil = Date.now() + config.clockToOffMs;
+    this.clockUntil = Date.now() + CLOCK_TO_OFF_MS;
     this.showClock();
   }
 
@@ -147,7 +153,7 @@ export class Poller extends EventEmitter<{ change: [Display] }> {
     // A pause keeps the record on screen for a while, counted from when playback first paused.
     if (this.display.kind !== 'paused') {
       this.pausedAt = Date.now();
-    } else if (Date.now() - this.pausedAt >= config.pauseToOffMs) {
+    } else if (Date.now() - this.pausedAt >= PAUSE_TO_OFF_MS) {
       this.showIdle();
       return;
     } else if (this.display.track.id === track.id) {

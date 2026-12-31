@@ -1,8 +1,16 @@
 import { getPosition } from 'suncalc';
 import type { Display } from '../../shared/display.ts';
 import { setBacklight } from './backlight.ts';
-import { config } from './config.ts';
 import type { Poller } from './poller.ts';
+
+/** Bavegem, Belgium: where the record player stands, for sunset and sunrise. */
+const LATITUDE = 50.94;
+const LONGITUDE = 3.87;
+
+/** Backlight levels: while the sun is up, once it's dark, and while the clock shows. */
+const DAY_PERCENT = 25;
+const NIGHT_PERCENT = 10;
+const CLOCK_PERCENT = 10;
 
 /**
  * Re-send the brightness this often, so the twilight fade takes each 1% step as soon as it's due
@@ -21,8 +29,7 @@ const FADE_END_ALTITUDE_DEGREES = -6;
 
 /** Day brightness while the sun is up, night brightness once it's dark, a fade in between. */
 export function brightnessAt(date: Date): number {
-  const { latitude, longitude } = config.location;
-  const { altitude } = getPosition(date, latitude, longitude);
+  const { altitude } = getPosition(date, LATITUDE, LONGITUDE);
 
   // How far the sun is through twilight: 0 at sunset, 1 once it's dark.
   const fadeProgress =
@@ -30,14 +37,12 @@ export function brightnessAt(date: Date): number {
     (FADE_START_ALTITUDE_DEGREES - FADE_END_ALTITUDE_DEGREES);
   const darkness = Math.min(Math.max(fadeProgress, 0), 1);
 
-  return Math.round(
-    config.dayBrightness + (config.nightBrightness - config.dayBrightness) * darkness,
-  );
+  return Math.round(DAY_PERCENT + (NIGHT_PERCENT - DAY_PERCENT) * darkness);
 }
 
 /** The clock runs at its own level, to save power and backlight wear; the rest follows the sun. */
 export function brightnessFor(display: Display, date: Date): number {
-  if (display.kind === 'clock') return config.clockBrightness;
+  if (display.kind === 'clock') return CLOCK_PERCENT;
 
   return brightnessAt(date);
 }
